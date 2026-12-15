@@ -1,0 +1,13 @@
+split,model,field_err_pct,peak_err_pct,peak_within_5mm_pct
+random,trees: position + load only,29.4,25.5,41.4
+random,trees: + nearest-hole features,18.3,11.0,78.6
+held_out_3_holes,trees: position + load only,34.0,34.0,14.5
+held_out_3_holes,trees: + nearest-hole features,21.1,13.7,75.5
+big_holes,trees: position + load only,36.0,34.0,9.0
+big_holes,trees: + nearest-hole features,21.5,16.1,68.0
+random,GNN (pure),25.7,17.3,69.3
+random,GNN + plain-plate prior,10.4,5.1,85.7
+held_out_3_holes,GNN (pure),33.0,31.0,27.0
+held_out_3_holes,GNN + plain-plate prior,18.3,9.0,81.7
+big_holes,GNN (pure),32.4,22.0,50.0
+big_holes,GNN + plain-plate prior,13.7,6.3,83.0
