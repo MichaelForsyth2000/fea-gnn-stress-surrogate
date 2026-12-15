@@ -41,7 +41,7 @@ def random_design(rng, n_holes, width=100.0, height=40.0,
     raise RuntimeError("could not place the holes, try fewer or smaller")
 
 
-def make_mesh(design):
+def make_mesh(design, hole_elements=16):
     """Mesh the design with linear triangles.
 
     Returns a dict with:
@@ -61,7 +61,7 @@ def make_mesh(design):
         occ.synchronize()
 
         gmsh.option.setNumber("Mesh.MeshSizeMax", design.mesh_size)
-        gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 16)  # finer round holes
+        gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", hole_elements)  # finer round holes
         gmsh.model.mesh.generate(2)
 
         tags, coords, _ = gmsh.model.mesh.getNodes()
