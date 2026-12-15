@@ -1,0 +1,8 @@
+stage,device,ms_per_design
+mesh,cpu,14.91
+fea,cpu,71.17
+graph,cpu,5.26
+gnn_one,cpu,13.34
+gnn_batch,cpu,16.73
+gnn_one,mps,9.71
+gnn_batch,mps,11.59
