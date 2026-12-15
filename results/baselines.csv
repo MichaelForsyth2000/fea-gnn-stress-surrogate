@@ -1,0 +1,10 @@
+split,model,rel_l2_pct,peak_abs_err_pct,peak_within_5mm_pct
+random,position + load only,29.38,25.49,41.43
+random,+ nearest-hole features,18.26,11.0,78.57
+random,peak-only (design vector),nan,20.06,nan
+held_out_3_holes,position + load only,34.03,34.0,14.52
+held_out_3_holes,+ nearest-hole features,21.07,13.65,75.52
+held_out_3_holes,peak-only (design vector),nan,22.07,nan
+big_holes,position + load only,36.04,33.97,9.0
+big_holes,+ nearest-hole features,21.52,16.12,68.0
+big_holes,peak-only (design vector),nan,21.75,nan

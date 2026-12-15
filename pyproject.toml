@@ -16,6 +16,7 @@ dependencies = [
     "scikit-fem",
     "meshio",
     "gmsh",
+    "scikit-learn",
 ]
 
 [project.optional-dependencies]
