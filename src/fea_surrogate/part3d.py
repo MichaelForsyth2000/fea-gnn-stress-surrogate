@@ -42,7 +42,10 @@ def _build_from_stl(path, angle_deg=40):
 
 
 def load_part(path, mesh_size=4.0, curvature_elements=12):
-    """Read a .step/.stp or .stl file and return a linear tetrahedral MeshTet (mm)."""
+    """Read a .step/.stp, .brep or .stl file and return a linear tetrahedral MeshTet (mm).
+
+    .brep is OpenCASCADE's own format: same exact surfaces as STEP, but gmsh
+    writes it silently, so the dataset scripts use it for temporary files."""
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix == ".stl" and not stl_is_watertight(path):
@@ -51,7 +54,7 @@ def load_part(path, mesh_size=4.0, curvature_elements=12):
     gmsh.initialize()
     try:
         gmsh.option.setNumber("General.Terminal", 0)
-        if suffix in (".step", ".stp"):
+        if suffix in (".step", ".stp", ".brep"):
             gmsh.model.occ.importShapes(str(path))
             gmsh.model.occ.synchronize()
             gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", curvature_elements)
@@ -130,3 +133,4 @@ def write_vtu(path, mesh, point_data=None):
         path,
         meshio.Mesh(mesh.p.T, [("tetra", mesh.t.T)], point_data=point_data or {}),
     )
+    
