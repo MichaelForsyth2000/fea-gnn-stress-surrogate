@@ -21,7 +21,9 @@ parser.add_argument("--part", default="examples/bracket.step")
 parser.add_argument("--config", default="examples/bracket_loads.json")
 parser.add_argument("--volfrac", type=float, default=0.3)
 parser.add_argument("--size", type=float, default=2.0, help="cube size in mm")
-parser.add_argument("--iterations", type=int, default=80)
+parser.add_argument("--iterations", type=int, default=100)
+parser.add_argument("--no-projection", action="store_true",
+                    help="plain SIMP without the Heaviside projection (the 3D-3 version)")
 args = parser.parse_args()
 
 config = load_config(args.config)
@@ -35,7 +37,8 @@ print(f"gradient check (finite differences): worst relative error {check_gradien
 start = time.perf_counter()
 domain = Domain(part, config, element_size=args.size)
 print(f"{domain.n_elements} cubes ({domain.active.sum()} inside the part), {domain.basis.N} unknowns")
-rho, u, c, history = optimise(domain, args.volfrac, iterations=args.iterations)
+rho, u, c, history = optimise(domain, args.volfrac, iterations=args.iterations,
+                              projection=not args.no_projection)
 seconds = time.perf_counter() - start
 simp_tip = -domain.tip_deflection(u)
 grey = ((rho > 0.1) & (rho < 0.9)).sum() / domain.active.sum()

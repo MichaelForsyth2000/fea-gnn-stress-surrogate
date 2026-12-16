@@ -4,7 +4,8 @@ Same method as topopt.py, in 3D:
   - the part's bounding box is split into cubes (8-node hex elements)
   - cubes whose centre is outside the part (e.g. inside a bolt hole) stay empty
   - the same JSON config gives the fixed faces and loads
-  - SIMP + density filter + optimality criteria, keeping the volume fixed
+  - SIMP + density filter + Heaviside projection + optimality criteria,
+    keeping the volume fixed
 The result is turned back into a solid (a union of the solid cubes) and saved
 as STEP and STL, so it can be re-checked with the P2 tet solver in solver3d.
 """
@@ -104,11 +105,23 @@ class Domain:
         rho = (self.H @ x) / self.Hs
         return np.where(self.active, rho, 0.0)
 
-    def compliance_and_gradient(self, x, penal=3.0):
+    def physical(self, x, beta=None):
+        """Filtered densities, then (if beta is set) pushed towards 0 or 1 by a
+        smooth Heaviside projection. Returns the densities and d(physical)/d(filtered)."""
         rho = self.filter(x)
+        if beta is None:
+            return rho, np.ones_like(rho)
+        eta = 0.5
+        denom = np.tanh(beta * eta) + np.tanh(beta * (1 - eta))
+        rho_bar = (np.tanh(beta * eta) + np.tanh(beta * (rho - eta))) / denom
+        slope = beta * (1 - np.tanh(beta * (rho - eta))**2) / denom
+        return np.where(self.active, rho_bar, 0.0), slope
+
+    def compliance_and_gradient(self, x, penal=3.0, beta=None):
+        rho, slope = self.physical(x, beta)
         u, c, e = self.solve(rho, penal)
         dc_drho = -penal * rho**(penal - 1) * (1 - E_MIN) * e * self.active
-        return c, self.H.T @ (dc_drho / self.Hs), u
+        return c, self.H.T @ (dc_drho * slope / self.Hs), u
 
     def tip_deflection(self, u, axis=2):
         """Mean deflection of the first loaded face along an axis (mm)."""
@@ -122,21 +135,33 @@ def facet_area_quads(mesh, facets):
     return float((tri(a, b, c) + tri(a, c, d)).sum())
 
 
-def optimise(domain, volfrac=0.3, penal=3.0, iterations=60, move=0.2, verbose=True):
-    """SIMP + optimality criteria. volfrac is a fraction of the part's own volume."""
+def optimise(domain, volfrac=0.3, penal=3.0, iterations=100, move=0.2, verbose=True,
+             projection=True):
+    """SIMP + optimality criteria. volfrac is a fraction of the part's own volume.
+
+    With projection=True the densities go through a Heaviside projection whose
+    sharpness beta doubles every quarter of the run (1, 2, 4, 8), so the design
+    ends up almost all solid or empty instead of grey. Once beta is 4 or more
+    the move limit drops to 0.05, because a sharp projection makes big steps
+    unstable (I tried beta up to 16 with move 0.2 and it broke the load path).
+    """
+    stage = max(iterations // 4, 1)
     x = np.where(domain.active, volfrac, 0.0)
     target = volfrac * domain.active.mean()
     history = []
     for it in range(1, iterations + 1):
-        c, dc, u = domain.compliance_and_gradient(x, penal)
-        dv = domain.H.T @ (domain.active / domain.Hs)
+        beta = 2.0 ** min((it - 1) // stage, 3) if projection else None
+        step = move if beta is None or beta < 4 else min(move, 0.05)
+        c, dc, u = domain.compliance_and_gradient(x, penal, beta)
+        _, slope = domain.physical(x, beta)
+        dv = domain.H.T @ (domain.active * slope / domain.Hs)
         lo, hi = 1e-9, 1e9
         while (hi - lo) / (hi + lo) > 1e-4:
             mid = 0.5 * (lo + hi)
             x_new = np.clip(x * np.sqrt(np.maximum(-dc, 0) / (mid * np.maximum(dv, 1e-12))),
-                            np.maximum(0, x - move), np.minimum(1, x + move))
+                            np.maximum(0, x - step), np.minimum(1, x + step))
             x_new = np.where(domain.active, x_new, 0.0)
-            if domain.filter(x_new).mean() > target:
+            if domain.physical(x_new, beta)[0].mean() > target:
                 lo = mid
             else:
                 hi = mid
@@ -144,24 +169,26 @@ def optimise(domain, volfrac=0.3, penal=3.0, iterations=60, move=0.2, verbose=Tr
         x = x_new
         history.append(c)
         if verbose and (it % 10 == 0 or it == 1):
-            print(f"  iteration {it:3d}  compliance {c:10.2f}  change {change:.3f}")
-    rho = domain.filter(x)
+            print(f"  iteration {it:3d}  compliance {c:10.2f}  change {change:.3f}"
+                  + (f"  beta {beta:.0f}" if beta else ""))
+    rho, _ = domain.physical(x, beta)
     u, c, _ = domain.solve(rho, penal)
     return rho, u, c, history
 
 
-def check_gradient(part_mesh, config, seed=0, n_checks=5, step=1e-6):
-    """Finite-difference check of the analytic gradient on a coarse grid."""
+def check_gradient(part_mesh, config, seed=0, n_checks=5, step=1e-6, beta=4.0):
+    """Finite-difference check of the analytic gradient (with projection) on a coarse grid."""
     domain = Domain(part_mesh, config, element_size=10.0)
     rng = np.random.default_rng(seed)
     x = rng.uniform(0.3, 0.9, domain.n_elements)
-    _, dc, _ = domain.compliance_and_gradient(x)
+    _, dc, _ = domain.compliance_and_gradient(x, beta=beta)
     worst = 0.0
     for i in rng.choice(np.where(domain.active)[0], n_checks, replace=False):
         xp, xm = x.copy(), x.copy()
         xp[i] += step
         xm[i] -= step
-        fd = (domain.compliance_and_gradient(xp)[0] - domain.compliance_and_gradient(xm)[0]) / (2 * step)
+        fd = (domain.compliance_and_gradient(xp, beta=beta)[0]
+              - domain.compliance_and_gradient(xm, beta=beta)[0]) / (2 * step)
         worst = max(worst, abs(fd - dc[i]) / abs(fd))
     return worst
 
@@ -257,4 +284,4 @@ def export_solid(domain, grid, step_path, stl_path, stl_size=2.0):
         gmsh.write(str(stl_path))
     finally:
         gmsh.finalize()
-        
+    

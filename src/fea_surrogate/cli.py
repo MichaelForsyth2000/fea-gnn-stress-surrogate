@@ -39,7 +39,7 @@ def summarise(mesh, result, config):
 
 
 def run(part_path, config_path, out=None, order=2, mesh_size=None, optimise=None,
-        cube_size=2.0, iterations=80):
+        cube_size=2.0, iterations=100):
     config = load_config(config_path)
     out = Path(out or Path("results") / Path(part_path).stem)
     out.mkdir(parents=True, exist_ok=True)
@@ -94,7 +94,7 @@ def main(argv=None):
     parser.add_argument("--optimise", type=float, metavar="VOLFRAC",
                         help="also run topology optimisation, keeping this fraction of material")
     parser.add_argument("--cube-size", type=float, default=2.0, help="cube size for optimisation (mm)")
-    parser.add_argument("--iterations", type=int, default=80)
+    parser.add_argument("--iterations", type=int, default=100)
     args = parser.parse_args(argv)
     run(args.part, args.config, out=args.out, order=args.order, mesh_size=args.mesh_size,
         optimise=args.optimise, cube_size=args.cube_size, iterations=args.iterations)
@@ -102,4 +102,3 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
-    
