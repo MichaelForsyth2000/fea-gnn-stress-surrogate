@@ -1,0 +1,7 @@
+{
+  "units": "mm, N, MPa",
+  "mesh_size": 4.0,
+  "material": {"E": 210000, "nu": 0.3},
+  "fixed": [{"axis": "x", "at": "min"}],
+  "loads": [{"name": "tip", "axis": "x", "at": "max", "force_N": [0, 0, -1000]}]
+}
