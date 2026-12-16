@@ -1,4 +1,4 @@
 method,hole_area_mm2,fea_peak_mpa
 GNN screen + FEA check,710.9,196.6
 FEA-only random search,632.0,188.1
-budget (s),76.1,
+budget (s),76.6,

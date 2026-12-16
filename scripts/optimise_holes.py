@@ -9,10 +9,12 @@ same computer time on FEA alone.
 
     python3 scripts/optimise_holes.py --candidates 2000 --limit 200
 
-Writes results/optimisation.csv and figures/optimisation.png
+Writes results/optimisation.csv, results/best_hole_design.json and
+figures/optimisation.png
 """
 import argparse
 import csv
+import json
 import time
 
 import matplotlib.pyplot as plt
@@ -70,6 +72,11 @@ really_safe = [c for c in checked if c[2] <= args.limit]
 print(f"{len(safe)} lightest 'safe' picks re-checked with FEA in {check_time:.0f} s: "
       f"{len(really_safe)} truly under {args.limit:.0f} MPa")
 best_gnn = max(really_safe, key=lambda c: hole_area(c[0])) if really_safe else None
+if best_gnn:                                  # saved for the topology optimisation step
+    with open("results/best_hole_design.json", "w") as f:
+        json.dump({"holes": [[float(v) for v in h] for h in best_gnn[0].holes],
+                   "hole_area_mm2": hole_area(best_gnn[0]),
+                   "fea_peak_mpa": best_gnn[2]}, f, indent=2)
 
 # 3. Same total time spent on FEA alone (random search)
 budget = screen_time + check_time

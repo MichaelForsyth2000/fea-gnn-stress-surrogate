@@ -1,0 +1,4 @@
+design,material_pct,compliance,end_deflection_mm,grey_pct
+best 3-hole design (step 8),82.2,67.849,0.1696,0.0
+"topology optimised, 50% material",50.0,92.6327,0.2317,24.85
+"topology optimised, 82.2% material (same as holes)",82.2,58.8517,0.1472,12.9875
