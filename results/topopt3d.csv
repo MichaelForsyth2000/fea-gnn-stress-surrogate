@@ -1,0 +1,11 @@
+quantity,value
+cubes,4500
+unknowns,17568
+seconds,57.0
+grey_pct,58.1
+material_kept_pct,30.1
+stl_watertight,True
+tip_simp_mm,2.9848
+tip_p2_mm,1.8245
+tip_slim_bar_mm,3.7748
+peak_von_mises_p2_MPa,445.2
