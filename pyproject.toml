@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "fea-surrogate"
 version = "0.1.0"
-description = "Graph neural network surrogate for 2D finite element stress fields"
+description = "Graph neural network surrogate for 2D finite element stress fields, plus 3D FEA and topology optimisation of imported STEP/STL parts"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -22,6 +22,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest"]
 gnn = ["torch", "torch_geometric"]
+
+[project.scripts]
+fea-run = "fea_surrogate.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
