@@ -1,0 +1,10 @@
+check,value
+margin q (90%),1.116
+"coverage, same-distribution designs (%)",90.2
+"coverage, bigger holes (%)",90.3
+no margin: picks checked,20
+no margin: truly safe,18
+no margin: best verified hole area mm2,710.9
+conformal margin: picks checked,20
+conformal margin: truly safe,19
+conformal margin: best verified hole area mm2,664.5
