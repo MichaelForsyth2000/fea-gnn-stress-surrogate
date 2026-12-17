@@ -138,7 +138,7 @@ class MeshGNN(nn.Module):
         super().__init__()
         self.physics = physics
         if physics:
-            node_in += 3
+            node_in += out
         self.node_enc = mlp(node_in, hidden, hidden)
         self.edge_enc = mlp(edge_in, hidden, hidden)
         self.layers = nn.ModuleList(Processor(hidden) for _ in range(n_layers))
